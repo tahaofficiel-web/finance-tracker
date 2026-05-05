@@ -49,3 +49,47 @@ export const CATEGORIES: Category[] = [
 ];
 
 export const EXPENSE_CATEGORIES = CATEGORIES.filter((c) => c !== "Income") as Budget["category"][];
+
+export interface UserProfile {
+  name: string;
+  email: string;
+  country: string;
+  monthlyIncome: number;
+}
+
+export type ThemeMode = "light" | "dark";
+export type Language = "en" | "es" | "fr" | "de" | "hu";
+
+export interface AppSettings {
+  currency: string; // e.g. USD, EUR, HUF
+  theme: ThemeMode;
+  language: Language;
+  notificationsEnabled: boolean;
+  budgetWarningPct: number; // 0-100
+}
+
+export interface CategoryItem {
+  id: string;
+  name: string;
+  color: string; // hex or hsl string
+  limit: number; // monthly limit, 0 = no limit
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  years: number;
+  monthlyContribution: number;
+  currentSaved: number;
+  annualReturn: number; // percentage e.g. 7
+}
+
+export const CURRENCIES: { code: string; symbol: string; label: string }[] = [
+  { code: "USD", symbol: "$", label: "US Dollar" },
+  { code: "EUR", symbol: "€", label: "Euro" },
+  { code: "GBP", symbol: "£", label: "British Pound" },
+  { code: "HUF", symbol: "Ft", label: "Hungarian Forint" },
+  { code: "JPY", symbol: "¥", label: "Japanese Yen" },
+  { code: "CAD", symbol: "C$", label: "Canadian Dollar" },
+];
