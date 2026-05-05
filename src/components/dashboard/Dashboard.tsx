@@ -1,38 +1,59 @@
-import { Bell, Calendar, Wallet, ArrowDownToLine, ArrowUpFromLine, PieChart } from "lucide-react";
-import Sidebar from "./Sidebar";
+import { Wallet, ArrowDownToLine, ArrowUpFromLine, PieChart, Plus } from "lucide-react";
 import StatCard from "./StatCard";
 import CashFlowChart from "./CashFlowChart";
 import ExpenseBreakdown from "./ExpenseBreakdown";
 import RecentTransactions from "./RecentTransactions";
 import BudgetOverview from "./BudgetOverview";
+import AppLayout from "@/components/layout/AppLayout";
+import { useFinance, inRange, fmtMoney, rangeFromPreset } from "@/store/finance-store";
+import { useMemo } from "react";
+import TransactionFormDialog from "./TransactionFormDialog";
+import { Button } from "@/components/ui/button";
 
-export const Dashboard = () => (
-  <div className="min-h-screen flex bg-background text-foreground font-sans">
-    <Sidebar />
+export const Dashboard = () => {
+  const { transactions, range } = useFinance();
 
-    <main className="flex-1 p-6 lg:p-8 space-y-6 overflow-x-hidden">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
-          <p className="text-sm text-muted-foreground mt-1">Welcome back, John! Here's your financial summary.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 bg-card border border-border rounded-lg px-3 py-2 text-sm shadow-sm hover:bg-secondary transition">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            May 1 – May 31, 2024
-          </button>
-          <button className="relative h-10 w-10 grid place-items-center rounded-full bg-card border border-border shadow-sm hover:bg-secondary transition">
-            <Bell className="h-4 w-4 text-foreground" />
-            <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-danger text-[10px] font-bold text-white grid place-items-center">3</span>
-          </button>
-        </div>
-      </header>
+  const stats = useMemo(() => {
+    const cur = transactions.filter((t) => inRange(t.date, range));
+    const income = cur.filter((t) => t.type === "income").reduce((a, t) => a + t.amount, 0);
+    const expenses = cur.filter((t) => t.type === "expense").reduce((a, t) => a + t.amount, 0);
+    const balance = income - expenses;
+    const savings = balance;
 
+    // Compare vs last month
+    const lm = rangeFromPreset("last-month");
+    const prev = transactions.filter((t) => inRange(t.date, lm));
+    const prevIncome = prev.filter((t) => t.type === "income").reduce((a, t) => a + t.amount, 0);
+    const prevExpenses = prev.filter((t) => t.type === "expense").reduce((a, t) => a + t.amount, 0);
+    const prevBalance = prevIncome - prevExpenses;
+
+    const pct = (a: number, b: number) => (b === 0 ? 0 : ((a - b) / Math.abs(b)) * 100);
+    return {
+      income, expenses, balance, savings,
+      incomeDelta: pct(income, prevIncome),
+      expensesDelta: pct(expenses, prevExpenses),
+      balanceDelta: pct(balance, prevBalance),
+      savingsDelta: pct(savings, prevBalance),
+    };
+  }, [transactions, range]);
+
+  const fmtPct = (n: number) => `${Math.abs(n).toFixed(1)}%`;
+
+  return (
+    <AppLayout
+      title="Overview"
+      subtitle="Welcome back, John! Here's your financial summary."
+      actions={
+        <TransactionFormDialog
+          trigger={<Button><Plus className="h-4 w-4" /> Add</Button>}
+        />
+      }
+    >
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label="Total Balance" value="$12,540.75" delta="8.5%" trend="up" icon={Wallet} iconBg="bg-blue-100" iconColor="text-blue-600" />
-        <StatCard label="Total Income" value="$6,750.00" delta="12.3%" trend="up" icon={ArrowDownToLine} iconBg="bg-emerald-100" iconColor="text-emerald-600" />
-        <StatCard label="Total Expenses" value="$3,982.50" delta="5.2%" trend="down" icon={ArrowUpFromLine} iconBg="bg-red-100" iconColor="text-red-600" />
-        <StatCard label="Net Savings" value="$2,767.50" delta="20.8%" trend="up" icon={PieChart} iconBg="bg-amber-100" iconColor="text-amber-600" />
+        <StatCard label="Total Balance" value={fmtMoney(stats.balance)} delta={fmtPct(stats.balanceDelta)} trend={stats.balanceDelta >= 0 ? "up" : "down"} icon={Wallet} iconBg="bg-blue-100" iconColor="text-blue-600" />
+        <StatCard label="Total Income" value={fmtMoney(stats.income)} delta={fmtPct(stats.incomeDelta)} trend={stats.incomeDelta >= 0 ? "up" : "down"} icon={ArrowDownToLine} iconBg="bg-emerald-100" iconColor="text-emerald-600" />
+        <StatCard label="Total Expenses" value={fmtMoney(stats.expenses)} delta={fmtPct(stats.expensesDelta)} trend={stats.expensesDelta <= 0 ? "up" : "down"} icon={ArrowUpFromLine} iconBg="bg-red-100" iconColor="text-red-600" />
+        <StatCard label="Net Savings" value={fmtMoney(stats.savings)} delta={fmtPct(stats.savingsDelta)} trend={stats.savingsDelta >= 0 ? "up" : "down"} icon={PieChart} iconBg="bg-amber-100" iconColor="text-amber-600" />
       </section>
 
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -44,8 +65,8 @@ export const Dashboard = () => (
         <RecentTransactions />
         <BudgetOverview />
       </section>
-    </main>
-  </div>
-);
+    </AppLayout>
+  );
+};
 
 export default Dashboard;

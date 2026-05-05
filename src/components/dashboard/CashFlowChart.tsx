@@ -1,14 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-
-const data = [
-  { day: "May 1", income: 520, expenses: 220 },
-  { day: "May 6", income: 980, expenses: 540 },
-  { day: "May 11", income: 540, expenses: 590 },
-  { day: "May 16", income: 880, expenses: 600 },
-  { day: "May 21", income: 720, expenses: 470 },
-  { day: "May 26", income: 1180, expenses: 480 },
-  { day: "May 31", income: 600, expenses: 420 },
-];
+import { useFinance, inRange } from "@/store/finance-store";
+import { useMemo } from "react";
+import { format, parseISO, eachDayOfInterval, startOfDay } from "date-fns";
 
 const ChartCardHeader = () => (
   <div className="flex items-center justify-between">
@@ -19,15 +12,39 @@ const ChartCardHeader = () => (
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-chart-expense" />Expenses</span>
       </div>
     </div>
-    <select className="text-xs bg-secondary text-foreground rounded-md px-3 py-1.5 border border-border outline-none">
-      <option>Daily</option>
-      <option>Weekly</option>
-      <option>Monthly</option>
-    </select>
   </div>
 );
 
-export const CashFlowChart = () => (
+export const CashFlowChart = () => {
+  const { transactions, range } = useFinance();
+
+  const data = useMemo(() => {
+    const from = parseISO(range.from);
+    const to = parseISO(range.to);
+    const days = eachDayOfInterval({ start: from, end: to });
+    // Bucket by ~7 buckets
+    const bucketCount = Math.min(7, days.length);
+    const step = Math.max(1, Math.ceil(days.length / bucketCount));
+    const buckets: { day: string; income: number; expenses: number }[] = [];
+    for (let i = 0; i < days.length; i += step) {
+      const slice = days.slice(i, i + step);
+      const start = slice[0];
+      const end = slice[slice.length - 1];
+      const startISO = startOfDay(start).toISOString().slice(0, 10);
+      const endISO = startOfDay(end).toISOString().slice(0, 10);
+      let income = 0, expenses = 0;
+      for (const t of transactions) {
+        if (t.date >= startISO && t.date <= endISO) {
+          if (t.type === "income") income += t.amount;
+          else expenses += t.amount;
+        }
+      }
+      buckets.push({ day: format(start, "MMM d"), income, expenses });
+    }
+    return buckets;
+  }, [transactions, range]);
+
+  return (
   <div className="rounded-2xl bg-card p-5 shadow-[var(--shadow-card)] border border-border/60">
     <ChartCardHeader />
     <div className="h-64 mt-4">
@@ -45,5 +62,6 @@ export const CashFlowChart = () => (
     </div>
   </div>
 );
+};
 
 export default CashFlowChart;
