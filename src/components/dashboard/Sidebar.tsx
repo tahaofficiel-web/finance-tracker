@@ -7,10 +7,10 @@ const nav = [
   { icon: ArrowLeftRight, label: "Transactions", to: "/transactions" },
   { icon: PieChart, label: "Budget", to: "/budget" },
   { icon: FileText, label: "Reports", to: "/reports" },
-  { icon: Target, label: "Goals", to: "#" },
-  { icon: Building2, label: "Accounts", to: "#" },
-  { icon: Tag, label: "Categories", to: "#" },
-  { icon: Settings, label: "Settings", to: "#" },
+  { icon: Target, label: "Goals", to: "/goals" },
+  { icon: Building2, label: "Account", to: "/account" },
+  { icon: Tag, label: "Categories", to: "/categories" },
+  { icon: Settings, label: "Settings", to: "/settings" },
 ];
 
 export const Sidebar = () => (
@@ -28,7 +28,7 @@ export const Sidebar = () => (
           end={item.to === "/"}
           className={({ isActive }) => cn(
             "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-            isActive && item.to !== "#"
+            isActive
               ? "bg-sidebarx-active text-primary-foreground shadow-sm"
               : "text-sidebarx-muted hover:text-white hover:bg-white/5",
           )}

@@ -8,6 +8,10 @@ import NotFound from "./pages/NotFound.tsx";
 import Transactions from "./pages/Transactions.tsx";
 import Budget from "./pages/Budget.tsx";
 import Reports from "./pages/Reports.tsx";
+import Account from "./pages/Account.tsx";
+import Goals from "./pages/Goals.tsx";
+import Categories from "./pages/Categories.tsx";
+import Settings from "./pages/Settings.tsx";
 import { FinanceProvider } from "./store/finance-store";
 
 const queryClient = new QueryClient();
@@ -24,6 +28,10 @@ const App = () => (
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/budget" element={<Budget />} />
             <Route path="/reports" element={<Reports />} />
+            <Route path="/account" element={<Account />} />
+            <Route path="/goals" element={<Goals />} />
+            <Route path="/categories" element={<Categories />} />
+            <Route path="/settings" element={<Settings />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
