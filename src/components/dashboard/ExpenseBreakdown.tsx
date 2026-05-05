@@ -1,22 +1,41 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+import { useFinance, inRange, fmtMoney } from "@/store/finance-store";
+import { useMemo } from "react";
 
-const slices = [
-  { name: "Housing", value: 35, amount: "$1,393.88", color: "hsl(var(--chart-housing))" },
-  { name: "Food & Dining", value: 20, amount: "$796.50", color: "hsl(var(--chart-food))" },
-  { name: "Transport", value: 15, amount: "$597.38", color: "hsl(var(--chart-transport))" },
-  { name: "Shopping", value: 10, amount: "$398.25", color: "hsl(var(--chart-shopping))" },
-  { name: "Entertainment", value: 8, amount: "$318.60", color: "hsl(var(--chart-entertainment))" },
-  { name: "Others", value: 12, amount: "$478.89", color: "hsl(var(--chart-others))" },
-];
+const colorMap: Record<string, string> = {
+  Housing: "hsl(var(--chart-housing))",
+  "Food & Dining": "hsl(var(--chart-food))",
+  Transport: "hsl(var(--chart-transport))",
+  Shopping: "hsl(var(--chart-shopping))",
+  Entertainment: "hsl(var(--chart-entertainment))",
+  Others: "hsl(var(--chart-others))",
+};
 
-export const ExpenseBreakdown = () => (
+export const ExpenseBreakdown = () => {
+  const { transactions, range } = useFinance();
+  const { slices, total } = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const t of transactions) {
+      if (t.type !== "expense") continue;
+      if (!inRange(t.date, range)) continue;
+      map.set(t.category, (map.get(t.category) ?? 0) + t.amount);
+    }
+    const total = Array.from(map.values()).reduce((a, b) => a + b, 0) || 1;
+    const slices = Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, amount]) => ({
+        name,
+        amount,
+        value: Math.round((amount / total) * 100),
+        color: colorMap[name] ?? "hsl(var(--chart-others))",
+      }));
+    return { slices, total };
+  }, [transactions, range]);
+
+  return (
   <div className="rounded-2xl bg-card p-5 shadow-[var(--shadow-card)] border border-border/60">
     <div className="flex items-center justify-between">
       <h3 className="text-base font-semibold text-foreground">Expense Breakdown</h3>
-      <select className="text-xs bg-secondary text-foreground rounded-md px-3 py-1.5 border border-border outline-none">
-        <option>This Month</option>
-        <option>Last Month</option>
-      </select>
     </div>
 
     <div className="grid grid-cols-2 gap-4 mt-4 items-center">
@@ -29,7 +48,7 @@ export const ExpenseBreakdown = () => (
           </PieChart>
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-lg font-bold text-foreground">$3,982.50</span>
+          <span className="text-lg font-bold text-foreground">{fmtMoney(total === 1 && slices.length === 0 ? 0 : total)}</span>
           <span className="text-xs text-muted-foreground">Total</span>
         </div>
       </div>
@@ -40,12 +59,14 @@ export const ExpenseBreakdown = () => (
             <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />
             <span className="text-foreground flex-1 truncate">{s.name}</span>
             <span className="text-muted-foreground tabular-nums w-8 text-right">{s.value}%</span>
-            <span className="text-foreground font-medium tabular-nums w-20 text-right">{s.amount}</span>
+            <span className="text-foreground font-medium tabular-nums w-20 text-right">{fmtMoney(s.amount)}</span>
           </div>
         ))}
+        {slices.length === 0 && <p className="text-xs text-muted-foreground">No expenses in this period.</p>}
       </div>
     </div>
   </div>
 );
+};
 
 export default ExpenseBreakdown;
