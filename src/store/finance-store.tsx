@@ -1,12 +1,16 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState, useCallback } from "react";
-import { AppNotification, Budget, DateRange, RangePreset, Transaction } from "@/lib/finance-types";
-import { MOCK_BUDGETS, MOCK_NOTIFICATIONS, MOCK_TRANSACTIONS } from "@/lib/mock-data";
+import { AppNotification, AppSettings, Budget, CategoryItem, DateRange, Goal, RangePreset, Transaction, UserProfile, CURRENCIES } from "@/lib/finance-types";
+import { MOCK_BUDGETS, MOCK_CATEGORIES, MOCK_GOALS, MOCK_NOTIFICATIONS, MOCK_PROFILE, MOCK_SETTINGS, MOCK_TRANSACTIONS } from "@/lib/mock-data";
 
 interface FinanceState {
   transactions: Transaction[];
   budgets: Budget[];
   notifications: AppNotification[];
   range: DateRange;
+  profile: UserProfile;
+  settings: AppSettings;
+  categories: CategoryItem[];
+  goals: Goal[];
   setRange: (r: DateRange) => void;
   setPreset: (p: RangePreset) => void;
   addTransaction: (t: Omit<Transaction, "id">) => void;
@@ -14,6 +18,15 @@ interface FinanceState {
   deleteTransaction: (id: string) => void;
   markNotificationRead: (id: string, read?: boolean) => void;
   markAllRead: () => void;
+  updateProfile: (p: Partial<UserProfile>) => void;
+  updateSettings: (s: Partial<AppSettings>) => void;
+  resetMonth: () => void;
+  addCategory: (c: Omit<CategoryItem, "id">) => void;
+  updateCategory: (id: string, c: Partial<CategoryItem>) => void;
+  deleteCategory: (id: string) => void;
+  addGoal: (g: Omit<Goal, "id">) => void;
+  updateGoal: (id: string, g: Partial<Goal>) => void;
+  deleteGoal: (id: string) => void;
 }
 
 const FinanceCtx = createContext<FinanceState | null>(null);
@@ -24,6 +37,10 @@ const LS = {
   notifs: "fintrack:notifications",
   range: "fintrack:range",
   lastPath: "fintrack:lastPath",
+  profile: "fintrack:profile",
+  settings: "fintrack:settings",
+  categories: "fintrack:categories",
+  goals: "fintrack:goals",
 };
 
 function load<T>(key: string, fallback: T): T {
@@ -60,11 +77,26 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [budgets, setBudgets] = useState<Budget[]>(() => load(LS.budgets, MOCK_BUDGETS));
   const [notifications, setNotifications] = useState<AppNotification[]>(() => load(LS.notifs, MOCK_NOTIFICATIONS));
   const [range, setRangeState] = useState<DateRange>(() => load(LS.range, monthRange(0)));
+  const [profile, setProfile] = useState<UserProfile>(() => load(LS.profile, MOCK_PROFILE));
+  const [settings, setSettings] = useState<AppSettings>(() => load(LS.settings, MOCK_SETTINGS));
+  const [categories, setCategories] = useState<CategoryItem[]>(() => load(LS.categories, MOCK_CATEGORIES));
+  const [goals, setGoals] = useState<Goal[]>(() => load(LS.goals, MOCK_GOALS));
 
   useEffect(() => { localStorage.setItem(LS.tx, JSON.stringify(transactions)); }, [transactions]);
   useEffect(() => { localStorage.setItem(LS.budgets, JSON.stringify(budgets)); }, [budgets]);
   useEffect(() => { localStorage.setItem(LS.notifs, JSON.stringify(notifications)); }, [notifications]);
   useEffect(() => { localStorage.setItem(LS.range, JSON.stringify(range)); }, [range]);
+  useEffect(() => { localStorage.setItem(LS.profile, JSON.stringify(profile)); }, [profile]);
+  useEffect(() => { localStorage.setItem(LS.settings, JSON.stringify(settings)); }, [settings]);
+  useEffect(() => { localStorage.setItem(LS.categories, JSON.stringify(categories)); }, [categories]);
+  useEffect(() => { localStorage.setItem(LS.goals, JSON.stringify(goals)); }, [goals]);
+
+  // Apply theme class
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.theme === "dark") root.classList.add("dark");
+    else root.classList.remove("dark");
+  }, [settings.theme]);
 
   const setRange = useCallback((r: DateRange) => setRangeState(r), []);
   const setPreset = useCallback((p: RangePreset) => setRangeState(rangeFromPreset(p)), []);
@@ -85,9 +117,45 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   }, []);
 
+  const updateProfile = useCallback((p: Partial<UserProfile>) => setProfile((prev) => ({ ...prev, ...p })), []);
+  const updateSettings = useCallback((s: Partial<AppSettings>) => setSettings((prev) => ({ ...prev, ...s })), []);
+
+  const resetMonth = useCallback(() => {
+    const r = monthRange(0);
+    setTransactions((prev) => prev.filter((t) => !(t.date >= r.from && t.date <= r.to)));
+  }, []);
+
+  const addCategory = useCallback((c: Omit<CategoryItem, "id">) => {
+    setCategories((prev) => [...prev, { ...c, id: `cat-${Date.now()}` }]);
+  }, []);
+  const updateCategory = useCallback((id: string, c: Partial<CategoryItem>) => {
+    setCategories((prev) => prev.map((x) => (x.id === id ? { ...x, ...c } : x)));
+  }, []);
+  const deleteCategory = useCallback((id: string) => {
+    setCategories((prev) => prev.filter((x) => x.id !== id));
+  }, []);
+
+  const addGoal = useCallback((g: Omit<Goal, "id">) => {
+    setGoals((prev) => [...prev, { ...g, id: `goal-${Date.now()}` }]);
+  }, []);
+  const updateGoal = useCallback((id: string, g: Partial<Goal>) => {
+    setGoals((prev) => prev.map((x) => (x.id === id ? { ...x, ...g } : x)));
+  }, []);
+  const deleteGoal = useCallback((id: string) => {
+    setGoals((prev) => prev.filter((x) => x.id !== id));
+  }, []);
+
   const value = useMemo(
-    () => ({ transactions, budgets, notifications, range, setRange, setPreset, addTransaction, updateTransaction, deleteTransaction, markNotificationRead, markAllRead }),
-    [transactions, budgets, notifications, range, setRange, setPreset, addTransaction, updateTransaction, deleteTransaction, markNotificationRead, markAllRead],
+    () => ({
+      transactions, budgets, notifications, range, profile, settings, categories, goals,
+      setRange, setPreset, addTransaction, updateTransaction, deleteTransaction,
+      markNotificationRead, markAllRead, updateProfile, updateSettings, resetMonth,
+      addCategory, updateCategory, deleteCategory, addGoal, updateGoal, deleteGoal,
+    }),
+    [transactions, budgets, notifications, range, profile, settings, categories, goals,
+     setRange, setPreset, addTransaction, updateTransaction, deleteTransaction,
+     markNotificationRead, markAllRead, updateProfile, updateSettings, resetMonth,
+     addCategory, updateCategory, deleteCategory, addGoal, updateGoal, deleteGoal],
   );
 
   return <FinanceCtx.Provider value={value}>{children}</FinanceCtx.Provider>;
@@ -104,6 +172,19 @@ export function inRange(dateISO: string, r: DateRange) {
   return dateISO >= r.from && dateISO <= r.to;
 }
 
-export function fmtMoney(n: number) {
-  return n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+export function fmtMoney(n: number, currency: string = "USD") {
+  try {
+    return n.toLocaleString("en-US", { style: "currency", currency, maximumFractionDigits: 2 });
+  } catch {
+    return `${n.toFixed(2)} ${currency}`;
+  }
+}
+
+export function useCurrency() {
+  const { settings } = useFinance();
+  return {
+    currency: settings.currency,
+    fmt: (n: number) => fmtMoney(n, settings.currency),
+    symbol: CURRENCIES.find((c) => c.code === settings.currency)?.symbol ?? "$",
+  };
 }

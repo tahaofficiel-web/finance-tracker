@@ -1,4 +1,4 @@
-import { Transaction, Budget, AppNotification, Category } from "./finance-types";
+import { Transaction, Budget, AppNotification, Category, UserProfile, AppSettings, CategoryItem, Goal } from "./finance-types";
 
 const today = new Date();
 const y = today.getFullYear();
@@ -81,4 +81,34 @@ export const MOCK_NOTIFICATIONS: AppNotification[] = [
   { id: "n1", title: "Welcome to FinTrack 🎉", body: "Track your money like a pro.", date: dateIn(0, 1), read: false },
   { id: "n2", title: "Budget alert", body: "Your budget for Food & Dining is 80% used.", date: dateIn(0, 15), read: false },
   { id: "n3", title: "Salary received", body: "+$4,500.00 deposited to your account.", date: dateIn(0, 1), read: false },
+];
+
+export const MOCK_PROFILE: UserProfile = {
+  name: "John Doe",
+  email: "john.doe@email.com",
+  country: "United States",
+  monthlyIncome: 4500,
+};
+
+export const MOCK_SETTINGS: AppSettings = {
+  currency: "USD",
+  theme: "light",
+  language: "en",
+  notificationsEnabled: true,
+  budgetWarningPct: 80,
+};
+
+export const MOCK_CATEGORIES: CategoryItem[] = [
+  { id: "c1", name: "Food", color: "#10b981", limit: 600 },
+  { id: "c2", name: "Transport", color: "#f59e0b", limit: 300 },
+  { id: "c3", name: "Rent", color: "#3b82f6", limit: 1500 },
+  { id: "c4", name: "Entertainment", color: "#ec4899", limit: 200 },
+  { id: "c5", name: "Education", color: "#8b5cf6", limit: 150 },
+  { id: "c6", name: "Savings", color: "#06b6d4", limit: 500 },
+  { id: "c7", name: "Other", color: "#94a3b8", limit: 200 },
+];
+
+export const MOCK_GOALS: Goal[] = [
+  { id: "g1", name: "Emergency Fund", targetAmount: 10000, years: 2, monthlyContribution: 350, currentSaved: 2400, annualReturn: 5 },
+  { id: "g2", name: "Dream House", targetAmount: 100000, years: 10, monthlyContribution: 600, currentSaved: 8000, annualReturn: 7 },
 ];
