@@ -1,15 +1,16 @@
 import { Home, ArrowLeftRight, PieChart, FileText, Target, Building2, Tag, Settings, ChevronDown, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NavLink } from "react-router-dom";
 
 const nav = [
-  { icon: Home, label: "Overview", active: true },
-  { icon: ArrowLeftRight, label: "Transactions" },
-  { icon: PieChart, label: "Budget" },
-  { icon: FileText, label: "Reports" },
-  { icon: Target, label: "Goals" },
-  { icon: Building2, label: "Accounts" },
-  { icon: Tag, label: "Categories" },
-  { icon: Settings, label: "Settings" },
+  { icon: Home, label: "Overview", to: "/" },
+  { icon: ArrowLeftRight, label: "Transactions", to: "/transactions" },
+  { icon: PieChart, label: "Budget", to: "/budget" },
+  { icon: FileText, label: "Reports", to: "/reports" },
+  { icon: Target, label: "Goals", to: "#" },
+  { icon: Building2, label: "Accounts", to: "#" },
+  { icon: Tag, label: "Categories", to: "#" },
+  { icon: Settings, label: "Settings", to: "#" },
 ];
 
 export const Sidebar = () => (
@@ -21,18 +22,20 @@ export const Sidebar = () => (
 
     <nav className="flex flex-col gap-1">
       {nav.map((item) => (
-        <button
+        <NavLink
           key={item.label}
-          className={cn(
+          to={item.to}
+          end={item.to === "/"}
+          className={({ isActive }) => cn(
             "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-            item.active
+            isActive && item.to !== "#"
               ? "bg-sidebarx-active text-primary-foreground shadow-sm"
-              : "text-sidebarx-muted hover:text-white hover:bg-white/5"
+              : "text-sidebarx-muted hover:text-white hover:bg-white/5",
           )}
         >
-          <item.icon className="h-4.5 w-4.5" size={18} />
+          <item.icon size={18} />
           {item.label}
-        </button>
+        </NavLink>
       ))}
     </nav>
 
