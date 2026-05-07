@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import { AppNotification, AppSettings, Budget, CategoryItem, DateRange, Goal, RangePreset, Transaction, UserProfile, CURRENCIES } from "@/lib/finance-types";
 import { MOCK_BUDGETS, MOCK_CATEGORIES, MOCK_GOALS, MOCK_NOTIFICATIONS, MOCK_PROFILE, MOCK_SETTINGS, MOCK_TRANSACTIONS } from "@/lib/mock-data";
+import { api, apiEnabled } from "@/lib/api";
 
 interface FinanceState {
   transactions: Transaction[];
@@ -91,6 +92,30 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   useEffect(() => { localStorage.setItem(LS.categories, JSON.stringify(categories)); }, [categories]);
   useEffect(() => { localStorage.setItem(LS.goals, JSON.stringify(goals)); }, [goals]);
 
+  // Hydrate from backend when VITE_API_URL is set and a token exists.
+  useEffect(() => {
+    if (!apiEnabled) return;
+    if (!localStorage.getItem("fintrack:token")) return;
+    (async () => {
+      try {
+        const [tx, bs, ns, me] = await Promise.all([
+          api.listTx().catch(() => null),
+          api.listBudgets().catch(() => null),
+          api.listNotifs().catch(() => null),
+          api.me().catch(() => null),
+        ]);
+        if (tx) setTransactions(tx.map((t: any) => ({
+          id: String(t.id), name: t.name, date: t.date, category: t.category, amount: t.amount, type: t.type,
+        })));
+        if (bs) setBudgets(bs.map((b: any) => ({ category: b.category, limit: b.limit })));
+        if (ns) setNotifications(ns.map((n: any) => ({
+          id: String(n.id), title: n.title, body: n.body, date: (n.createdAt || "").slice(0,10), read: !!n.read,
+        })));
+        if (me) setProfile((p) => ({ ...p, name: me.name || p.name, email: me.email || p.email, country: me.country || p.country, monthlyIncome: me.monthlyIncome ?? p.monthlyIncome }));
+      } catch (e) { console.warn("API hydrate failed", e); }
+    })();
+  }, []);
+
   // Apply theme class
   useEffect(() => {
     const root = document.documentElement;
@@ -102,13 +127,25 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const setPreset = useCallback((p: RangePreset) => setRangeState(rangeFromPreset(p)), []);
 
   const addTransaction = useCallback((t: Omit<Transaction, "id">) => {
-    setTransactions((prev) => [{ ...t, id: `tx-${Date.now()}` }, ...prev]);
+    const tempId = `tx-${Date.now()}`;
+    setTransactions((prev) => [{ ...t, id: tempId }, ...prev]);
+    if (apiEnabled && localStorage.getItem("fintrack:token")) {
+      api.createTx(t).then((saved: any) => {
+        setTransactions((prev) => prev.map((x) => x.id === tempId ? { ...t, id: String(saved.id) } : x));
+      }).catch((e) => console.warn("createTx failed", e));
+    }
   }, []);
   const updateTransaction = useCallback((id: string, t: Omit<Transaction, "id">) => {
     setTransactions((prev) => prev.map((x) => (x.id === id ? { ...t, id } : x)));
+    if (apiEnabled && localStorage.getItem("fintrack:token")) {
+      api.updateTx(id, t).catch((e) => console.warn("updateTx failed", e));
+    }
   }, []);
   const deleteTransaction = useCallback((id: string) => {
     setTransactions((prev) => prev.filter((x) => x.id !== id));
+    if (apiEnabled && localStorage.getItem("fintrack:token")) {
+      api.deleteTx(id).catch((e) => console.warn("deleteTx failed", e));
+    }
   }, []);
   const markNotificationRead = useCallback((id: string, read = true) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read } : n)));
